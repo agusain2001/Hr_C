@@ -107,9 +107,21 @@ async def upload_document(
 @router.post("/submit", response_model=InterviewSubmitResponse)
 def submit_interview(request: InterviewSubmitRequest, db: Session = Depends(get_db)):
     """Submit the completed interview for profile generation and scoring."""
+    from app.models.candidate import Candidate
+
     session_data = interview_engine.submit_interview(request.session_id)
     if "error" in session_data:
         raise HTTPException(status_code=400, detail=session_data["error"])
+
+    # Check if profile was already generated for this session (prevents duplicates)
+    existing = db.query(Candidate).filter(Candidate.session_id == request.session_id).first()
+    if existing:
+        logger.info(f"Profile already exists for session={request.session_id} candidate_id={existing.id}")
+        return InterviewSubmitResponse(
+            candidate_id=existing.id,
+            message="Interview already submitted. Profile was previously generated.",
+            profile_generation_started=True,
+        )
 
     # Generate profile and save to database
     try:

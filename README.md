@@ -156,7 +156,7 @@ Key environment variables (see `.env.example`):
 | `DATABASE_URL` | SQLite | PostgreSQL connection string |
 | `REDIS_URL` | `redis://localhost:6379` | Redis for sessions |
 | `JWT_SECRET_KEY` | auto-generated | JWT signing key |
-| `OPENAI_API_KEY` | (optional) | Enable AI-powered scoring |
+| `GOOGLE_API_KEY` | (optional) | Enable AI-powered interview & scoring (Gemini) |
 | `SENDGRID_API_KEY` | (optional) | Enable email notifications |
 
 ## 🔑 RBAC Roles

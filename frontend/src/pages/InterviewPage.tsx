@@ -66,11 +66,11 @@ export default function InterviewPage() {
         if (!name || !email) return;
         setLoading(true);
         try {
-            const { data } = await interviewAPI.start({ candidate_name: name, candidate_email: email, role_applied: role });
-            setInterviewId(data.interview_id);
+            const { data } = await interviewAPI.start(role, email);
+            setInterviewId(data.session_id);
             setQuestionsTotal(data.total_questions || 10);
             setPhase('chat');
-            addMessage('ai', data.question || data.message || `Welcome ${name}! Let\'s begin your interview for the ${role} position. Please start by telling me about yourself.`);
+            addMessage('ai', data.first_question || `Welcome ${name}! Let\'s begin your interview for the ${role} position. Please start by telling me about yourself.`);
         } catch (err) {
             addMessage('ai', extractErrorMessage(err));
         }
@@ -84,14 +84,14 @@ export default function InterviewPage() {
         setInput('');
         setSending(true);
         try {
-            const { data } = await interviewAPI.respond(interviewId, { answer: text });
-            if (data.is_complete || data.interview_complete) {
+            const { data } = await interviewAPI.respond(interviewId, text);
+            if (data.is_complete) {
                 setPhase('complete');
                 addMessage('ai', data.message || 'Thank you for completing the interview! We will review your responses and get back to you soon.');
             } else {
-                addMessage('ai', data.question || data.next_question || data.message || '');
-                setQuestionsAnswered(data.questions_answered || questionsAnswered + 1);
-                setProgress(data.progress || ((questionsAnswered + 1) / questionsTotal) * 100);
+                addMessage('ai', data.next_question || data.message || '');
+                setQuestionsAnswered(data.current_question_number ? data.current_question_number - 1 : questionsAnswered + 1);
+                setProgress(data.progress_percentage || ((questionsAnswered + 1) / questionsTotal) * 100);
             }
         } catch (err) {
             addMessage('ai', `I encountered an issue: ${extractErrorMessage(err)}. Please try again.`);
@@ -122,8 +122,10 @@ export default function InterviewPage() {
         try {
             const formData = new FormData();
             formData.append('file', file);
+            formData.append('session_id', interviewId);
+            formData.append('document_type', 'resume');
             const { data } = await axios.post(
-                `${import.meta.env.VITE_API_URL || 'http://localhost:8000'}/api/interviews/${interviewId}/upload-resume`,
+                `${import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1'}/interview/upload-document`,
                 formData, { headers: { 'Content-Type': 'multipart/form-data' } }
             );
             addMessage('ai', data.message || 'Resume received! Let me review it.');

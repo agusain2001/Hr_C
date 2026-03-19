@@ -27,9 +27,14 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
 
-    # OpenAI / LLM
-    OPENAI_API_KEY: Optional[str] = None
-    OPENAI_MODEL: str = "gpt-4o"
+    # LLM — OpenRouter (primary, free models, no billing required)
+    OPENROUTER_API_KEY: Optional[str] = None
+    OPENROUTER_MODEL: str = "google/gemini-2.0-flash-exp:free"
+    OPENROUTER_BASE_URL: str = "https://openrouter.ai/api/v1"
+
+    # LLM — Google Gemini (alternative)
+    GOOGLE_API_KEY: Optional[str] = None
+    LLM_MODEL: str = "gemini-2.0-flash-lite"
     LLM_TEMPERATURE: float = 0.3
 
     # File Storage

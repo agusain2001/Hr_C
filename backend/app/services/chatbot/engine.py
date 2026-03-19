@@ -1,7 +1,7 @@
 """
 LangGraph-based AI interview engine.
 Uses OpenAI to dynamically generate interview questions in a natural conversation.
-Falls back to rule-based mode if no OPENAI_API_KEY is set.
+Falls back to rule-based mode if no GOOGLE_API_KEY is set.
 """
 
 import uuid
@@ -51,21 +51,37 @@ class InterviewEngine:
         self._init_llm()
 
     def _init_llm(self):
-        """Initialize LLM if API key is available."""
-        if settings.OPENAI_API_KEY:
+        """Initialize LLM — tries OpenRouter first, then Gemini, else rule-based."""
+        if settings.OPENROUTER_API_KEY:
             try:
                 from langchain_openai import ChatOpenAI
                 self.llm = ChatOpenAI(
-                    model=settings.OPENAI_MODEL,
+                    model=settings.OPENROUTER_MODEL,
                     temperature=settings.LLM_TEMPERATURE,
-                    api_key=settings.OPENAI_API_KEY,
+                    api_key=settings.OPENROUTER_API_KEY,
+                    base_url=settings.OPENROUTER_BASE_URL,
+                    default_headers={"HTTP-Referer": "https://hr-chatbot.local", "X-Title": "HR Chatbot"},
                 )
-                logger.info("LLM initialized — AI-powered interview mode enabled")
+                logger.info(f"LLM initialized via OpenRouter ({settings.OPENROUTER_MODEL}) — AI mode enabled")
             except Exception as e:
-                logger.warning(f"Failed to initialize LLM: {e}. Running in rule-based mode.")
+                logger.warning(f"OpenRouter init failed: {e}. Trying Gemini...")
                 self.llm = None
-        else:
-            logger.info("No OPENAI_API_KEY set. Running in rule-based mode.")
+
+        if self.llm is None and settings.GOOGLE_API_KEY:
+            try:
+                from langchain_google_genai import ChatGoogleGenerativeAI
+                self.llm = ChatGoogleGenerativeAI(
+                    model=settings.LLM_MODEL,
+                    temperature=settings.LLM_TEMPERATURE,
+                    google_api_key=settings.GOOGLE_API_KEY,
+                )
+                logger.info(f"LLM initialized via Google Gemini ({settings.LLM_MODEL}) — AI mode enabled")
+            except Exception as e:
+                logger.warning(f"Gemini init failed: {e}. Running in rule-based mode.")
+                self.llm = None
+
+        if self.llm is None:
+            logger.info("No LLM configured. Running in rule-based mode.")
 
     # ──────────────────────────────────────────────────────
     #  SESSION MANAGEMENT
@@ -572,8 +588,10 @@ Respond with ONLY 'YES' if enough information for this phase has been gathered, 
         if not session:
             return {"error": "Session not found."}
 
-        session["status"] = "completed"
-        session["completed_at"] = datetime.now(timezone.utc).isoformat()
+        # Allow re-submission of already-completed sessions (e.g. from chat phase 8 + button)
+        if session["status"] != "completed":
+            session["status"] = "completed"
+            session["completed_at"] = datetime.now(timezone.utc).isoformat()
 
         return {
             "session_id": session_id,

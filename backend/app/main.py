@@ -51,11 +51,11 @@ def create_default_admin() -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifecycle: startup → ready → shutdown."""
-    logger.info(f"🚀 Starting {settings.APP_NAME} v{settings.APP_VERSION}")
+    logger.info(f"Starting {settings.APP_NAME} v{settings.APP_VERSION}")
 
     # Initialize database tables
     init_db()
-    logger.info("✅ Database initialized")
+    logger.info("Database initialized")
 
     # Seed default admin
     create_default_admin()
@@ -63,9 +63,9 @@ async def lifespan(app: FastAPI):
     # Ensure upload directory exists
     os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
 
-    logger.info("✅ Application ready — accepting requests")
+    logger.info("Application ready - accepting requests")
     yield
-    logger.info("👋 Shutting down gracefully")
+    logger.info("Shutting down gracefully")
 
 
 # ─── Create Application ───
@@ -193,8 +193,9 @@ def health():
     """Detailed health check with service status."""
     db_ok = True
     try:
+        from sqlalchemy import text
         db = SessionLocal()
-        db.execute("SELECT 1" if hasattr(db, "execute") else None)
+        db.execute(text("SELECT 1"))
         db.close()
     except Exception:
         db_ok = False
@@ -203,7 +204,7 @@ def health():
         "status": "healthy" if db_ok else "degraded",
         "database": "connected" if db_ok else "disconnected",
         "services": {
-            "llm": "configured" if settings.OPENAI_API_KEY else "not_configured",
+            "llm": "openrouter" if settings.OPENROUTER_API_KEY else ("gemini" if settings.GOOGLE_API_KEY else "not_configured"),
             "email": "configured" if settings.SENDGRID_API_KEY else "not_configured",
             "redis": "configured" if settings.REDIS_URL else "not_configured",
         },

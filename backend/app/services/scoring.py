@@ -30,16 +30,28 @@ class ScoringEngine:
 
     def __init__(self):
         self.llm = None
-        if settings.OPENAI_API_KEY:
+        if settings.OPENROUTER_API_KEY:
             try:
                 from langchain_openai import ChatOpenAI
                 self.llm = ChatOpenAI(
-                    model=settings.OPENAI_MODEL,
+                    model=settings.OPENROUTER_MODEL,
                     temperature=0.2,
-                    api_key=settings.OPENAI_API_KEY,
+                    api_key=settings.OPENROUTER_API_KEY,
+                    base_url=settings.OPENROUTER_BASE_URL,
+                    default_headers={"HTTP-Referer": "https://hr-chatbot.local", "X-Title": "HR Chatbot"},
                 )
             except Exception as e:
-                logger.warning(f"Scoring LLM init failed: {e}")
+                logger.warning(f"Scoring LLM (OpenRouter) init failed: {e}")
+        elif settings.GOOGLE_API_KEY:
+            try:
+                from langchain_google_genai import ChatGoogleGenerativeAI
+                self.llm = ChatGoogleGenerativeAI(
+                    model=settings.LLM_MODEL,
+                    temperature=0.2,
+                    google_api_key=settings.GOOGLE_API_KEY,
+                )
+            except Exception as e:
+                logger.warning(f"Scoring LLM (Gemini) init failed: {e}")
 
     def calculate_score(self, candidate_data: Dict[str, Any]) -> Dict[str, Any]:
         """

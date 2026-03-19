@@ -6,8 +6,8 @@ python-multipart==0.0.9
 # Database
 sqlalchemy==2.0.35
 alembic==1.13.2
-psycopg2-binary==2.9.9
-asyncpg==0.29.0
+# psycopg2-binary==2.9.9  # Uncomment for PostgreSQL (requires pg_config)
+# asyncpg==0.29.0  # Uncomment for async PostgreSQL
 
 # Redis & Celery
 redis==5.1.1
@@ -25,9 +25,10 @@ email-validator==2.2.0
 
 # LangChain & AI
 langchain==0.3.7
+langchain-google-genai==2.0.4
 langchain-openai==0.2.6
-langgraph==0.2.48
 openai==1.54.3
+langgraph==0.2.48
 
 # Document Parsing
 pdfplumber==0.11.4
